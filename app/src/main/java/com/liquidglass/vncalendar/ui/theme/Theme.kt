@@ -29,12 +29,6 @@ private val LightColorScheme = lightColorScheme(
 )
 
 @Composable
-fun LiquidGlassTheme(
-    darkTheme: Boolean,
-    content: @Composable () -> Unit
-) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
-        content = content
-    )
+fun LiquidGlassTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme, content = content)
 }

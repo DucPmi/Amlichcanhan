@@ -30,15 +30,8 @@ data class LunarDate(
 
 object VietnameseLunarCalendar {
 
-    private val CAN = arrayOf(
-        "Giáp", "Ất", "Bính", "Đinh", "Mậu",
-        "Kỷ", "Canh", "Tân", "Nhâm", "Quý"
-    )
-
-    private val CHI = arrayOf(
-        "Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ",
-        "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi"
-    )
+    private val CAN = arrayOf("Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý")
+    private val CHI = arrayOf("Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi")
 
     fun jdFromDate(dd: Int, mm: Int, yy: Int): Int {
         val a = (14 - mm) / 12
@@ -149,28 +142,12 @@ object VietnameseLunarCalendar {
         val yearCanChi = "${CAN[(adjustedLunarYear + 6) % 10]} ${CHI[(adjustedLunarYear + 8) % 12]}"
         val monthCanChi = "${CAN[(adjustedLunarYear * 12 + lunarMonth + 3) % 10]} ${CHI[(lunarMonth + 1) % 12]}"
         val dayCanChi = "${CAN[(dayNumber + 9) % 10]} ${CHI[(dayNumber + 1) % 12]}"
-
         val special = detectSpecialDay(dd, mm, lunarDay, lunarMonth, lunarLeap)
 
-        return LunarDate(
-            day = lunarDay,
-            month = lunarMonth,
-            year = adjustedLunarYear,
-            isLeapMonth = lunarLeap,
-            yearCanChi = yearCanChi,
-            monthCanChi = monthCanChi,
-            dayCanChi = dayCanChi,
-            specialLabel = special
-        )
+        return LunarDate(lunarDay, lunarMonth, adjustedLunarYear, lunarLeap, yearCanChi, monthCanChi, dayCanChi, special)
     }
 
-    private fun detectSpecialDay(
-        solarDay: Int,
-        solarMonth: Int,
-        lunarDay: Int,
-        lunarMonth: Int,
-        isLeap: Boolean
-    ): String? {
+    private fun detectSpecialDay(solarDay: Int, solarMonth: Int, lunarDay: Int, lunarMonth: Int, isLeap: Boolean): String? {
         if (!isLeap) {
             when {
                 lunarDay == 1 && lunarMonth == 1 -> return "Tết Nguyên Đán"

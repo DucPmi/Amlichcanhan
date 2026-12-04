@@ -67,11 +67,9 @@ class ScheduleRepository(private val context: Context) {
 
         val combined = mutableListOf<ScheduleEvent>()
         combined.addAll(loadLocalEvents().filter { it.startMillis in startOfToday..endMillis })
-
         if (hasCalendarPermission()) {
             combined.addAll(loadSystemCalendarEvents(now - 3_600_000L, endMillis))
         }
-
         return combined.sortedBy { it.startMillis }
     }
 
@@ -108,16 +106,8 @@ class ScheduleRepository(private val context: Context) {
                     val begin = cursor.getLong(beginIdx)
                     val allDay = cursor.getInt(allDayIdx) == 1
                     val loc = cursor.getString(locIdx)?.takeIf { it.isNotBlank() }
-                    val id = "sys_${cursor.getLong(idIdx)}_$begin"
                     result.add(
-                        ScheduleEvent(
-                            id = id,
-                            title = title,
-                            startMillis = begin,
-                            isAllDay = allDay,
-                            location = loc,
-                            isLocal = false
-                        )
+                        ScheduleEvent("sys_${cursor.getLong(idIdx)}_$begin", title, begin, allDay, loc, false)
                     )
                 }
             }
@@ -158,37 +148,25 @@ class ScheduleRepository(private val context: Context) {
             .toInstant()
             .toEpochMilli()
         val updated = loadLocalEvents().toMutableList().apply {
-            add(
-                ScheduleEvent(
-                    id = UUID.randomUUID().toString(),
-                    title = title.trim(),
-                    startMillis = millis,
-                    isAllDay = false,
-                    location = location?.trim()?.takeIf { it.isNotEmpty() },
-                    isLocal = true
-                )
-            )
+            add(ScheduleEvent(UUID.randomUUID().toString(), title.trim(), millis, false, location?.trim()?.takeIf { it.isNotEmpty() }, true))
         }
         saveLocalEvents(updated)
     }
 
     fun deleteLocalEvent(eventId: String) {
-        val updated = loadLocalEvents().filterNot { it.id == eventId }
-        saveLocalEvents(updated)
+        saveLocalEvents(loadLocalEvents().filterNot { it.id == eventId })
     }
 
     private fun saveLocalEvents(events: List<ScheduleEvent>) {
         val array = JSONArray()
         events.forEach { e ->
-            array.put(
-                JSONObject().apply {
-                    put("id", e.id)
-                    put("title", e.title)
-                    put("startMillis", e.startMillis)
-                    put("isAllDay", e.isAllDay)
-                    put("location", e.location ?: "")
-                }
-            )
+            array.put(JSONObject().apply {
+                put("id", e.id)
+                put("title", e.title)
+                put("startMillis", e.startMillis)
+                put("isAllDay", e.isAllDay)
+                put("location", e.location ?: "")
+            })
         }
         prefs.edit().putString(KEY_EVENTS, array.toString()).apply()
     }
@@ -196,22 +174,8 @@ class ScheduleRepository(private val context: Context) {
     private fun defaultStarterEvents(): List<ScheduleEvent> {
         val today = LocalDate.now(zoneId)
         return listOf(
-            ScheduleEvent(
-                id = "seed_1",
-                title = "Luyện tiếng Anh buổi sáng",
-                startMillis = today.plusDays(1).atTime(7, 0).atZone(zoneId).toInstant().toEpochMilli(),
-                isAllDay = false,
-                location = "Ghi chú mẫu • chạm để xóa",
-                isLocal = true
-            ),
-            ScheduleEvent(
-                id = "seed_2",
-                title = "Chạy bộ / Tập thể lực",
-                startMillis = today.plusDays(2).atTime(17, 30).atZone(zoneId).toInstant().toEpochMilli(),
-                isAllDay = false,
-                location = "Công viên",
-                isLocal = true
-            )
+            ScheduleEvent("seed_1", "Luyện tiếng Anh buổi sáng", today.plusDays(1).atTime(7, 0).atZone(zoneId).toInstant().toEpochMilli(), false, "Ghi chú mẫu • chạm để xóa", true),
+            ScheduleEvent("seed_2", "Chạy bộ / Tập thể lực", today.plusDays(2).atTime(17, 30).atZone(zoneId).toInstant().toEpochMilli(), false, "Công viên", true)
         )
     }
 

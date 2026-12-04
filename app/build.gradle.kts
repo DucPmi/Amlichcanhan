@@ -12,8 +12,8 @@ android {
         applicationId = "com.liquidglass.vncalendar"
         minSdk = 31
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 6
+        versionName = "1.5.0"
 
         vectorDrawables {
             useSupportLibrary = true

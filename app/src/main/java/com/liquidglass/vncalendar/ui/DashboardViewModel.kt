@@ -7,7 +7,12 @@ import com.liquidglass.vncalendar.data.LunarDate
 import com.liquidglass.vncalendar.data.ScheduleEvent
 import com.liquidglass.vncalendar.data.ScheduleRepository
 import com.liquidglass.vncalendar.data.VietnameseLunarCalendar
+import com.liquidglass.vncalendar.data.WidgetBgPreset
+import com.liquidglass.vncalendar.data.WidgetStyleConfig
+import com.liquidglass.vncalendar.data.WidgetStyleRepository
+import com.liquidglass.vncalendar.data.WidgetTextMode
 import com.liquidglass.vncalendar.widget.LiquidGlassWidgetProvider
+import com.liquidglass.vncalendar.widget.LockScreenLiveCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,19 +28,22 @@ data class DashboardUiState(
     val lunarDate: LunarDate,
     val upcomingEvents: List<ScheduleEvent>,
     val hasCalendarPermission: Boolean,
-    val isDarkMode: Boolean
+    val isDarkMode: Boolean,
+    val widgetStyle: WidgetStyleConfig
 )
 
 class DashboardViewModel(application: Application) : AndroidViewModel(application) {
 
     private val zoneId = ZoneId.of("Asia/Ho_Chi_Minh")
     private val scheduleRepository = ScheduleRepository(application)
+    private val widgetStyleRepository = WidgetStyleRepository(application)
 
     private val _uiState = MutableStateFlow(buildInitialState())
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
 
     init {
         startClockTicker()
+        LockScreenLiveCard.sync(application)
     }
 
     private fun buildInitialState(): DashboardUiState {
@@ -43,14 +51,11 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         val today = now.toLocalDate()
         return DashboardUiState(
             now = now,
-            lunarDate = VietnameseLunarCalendar.convertSolarToLunar(
-                dd = today.dayOfMonth,
-                mm = today.monthValue,
-                yy = today.year
-            ),
+            lunarDate = VietnameseLunarCalendar.convertSolarToLunar(today.dayOfMonth, today.monthValue, today.year),
             upcomingEvents = scheduleRepository.loadUpcomingEvents(),
             hasCalendarPermission = scheduleRepository.hasCalendarPermission(),
-            isDarkMode = true
+            isDarkMode = true,
+            widgetStyle = widgetStyleRepository.load()
         )
     }
 
@@ -62,17 +67,14 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                 val today = now.toLocalDate()
                 _uiState.update { current ->
                     val dateChanged = current.now.toLocalDate() != today
+                    if (dateChanged) {
+                        LiquidGlassWidgetProvider.updateAll(getApplication())
+                    }
                     current.copy(
                         now = now,
                         lunarDate = if (dateChanged) {
-                            VietnameseLunarCalendar.convertSolarToLunar(
-                                dd = today.dayOfMonth,
-                                mm = today.monthValue,
-                                yy = today.year
-                            )
-                        } else {
-                            current.lunarDate
-                        }
+                            VietnameseLunarCalendar.convertSolarToLunar(today.dayOfMonth, today.monthValue, today.year)
+                        } else current.lunarDate
                     )
                 }
             }
@@ -81,6 +83,41 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun toggleTheme() {
         _uiState.update { it.copy(isDarkMode = !it.isDarkMode) }
+    }
+
+    fun updateWidgetPreset(preset: WidgetBgPreset) {
+        val defaultOpacity = when (preset) {
+            WidgetBgPreset.DYNAMIC_WALLPAPER -> 58
+            WidgetBgPreset.DARK_LUMINOUS -> 56
+            WidgetBgPreset.FROSTED_LIGHT -> 68
+            WidgetBgPreset.SMOKED_MIST -> 52
+            WidgetBgPreset.CLEAR_GLASS -> 20
+        }
+        val next = _uiState.value.widgetStyle.copy(preset = preset, opacityPercent = defaultOpacity)
+        applyWidgetStyle(next)
+    }
+
+    fun updateWidgetOpacity(opacityPercent: Int) {
+        applyWidgetStyle(_uiState.value.widgetStyle.copy(opacityPercent = opacityPercent.coerceIn(0, 90)))
+    }
+
+    fun updateWidgetTextMode(mode: WidgetTextMode) {
+        applyWidgetStyle(_uiState.value.widgetStyle.copy(textMode = mode))
+    }
+
+    fun toggleLuminousEdge() {
+        val cur = _uiState.value.widgetStyle
+        applyWidgetStyle(cur.copy(luminousEdge = !cur.luminousEdge))
+    }
+
+    fun setLockScreenCardEnabled(enabled: Boolean) {
+        applyWidgetStyle(_uiState.value.widgetStyle.copy(lockScreenCardEnabled = enabled))
+    }
+
+    private fun applyWidgetStyle(config: WidgetStyleConfig) {
+        widgetStyleRepository.save(config)
+        _uiState.update { it.copy(widgetStyle = config) }
+        LiquidGlassWidgetProvider.updateAll(getApplication())
     }
 
     fun refreshEvents() {
