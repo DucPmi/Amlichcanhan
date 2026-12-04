@@ -41,6 +41,7 @@ class LiquidGlassWidgetProvider : AppWidgetProvider() {
             val ids = manager.getAppWidgetIds(ComponentName(context, LiquidGlassWidgetProvider::class.java))
             ids.forEach { updateSingleWidget(context, manager, it) }
             LockScreenCompactWidgetProvider.updateAll(context)
+            LockSlot2x1WidgetProvider.updateAll(context)
             LockScreenLiveCard.sync(context)
         }
 
@@ -77,8 +78,16 @@ class LiquidGlassWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.widget_next_event_badge, palette.badgeAccentColor)
             views.setTextColor(R.id.widget_next_event, palette.secondaryColor)
 
-            views.setTextViewText(R.id.widget_solar_date, solarText)
-            views.setTextViewText(R.id.widget_lunar_date, lunarText)
+            if (styleConfig.lunarOnly) {
+                views.setTextViewText(R.id.widget_solar_date, "ÂL: ${lunar.formattedDate}")
+                views.setTextViewText(R.id.widget_lunar_date, buildString {
+                    append("Năm ${lunar.yearCanChi} • Ngày ${lunar.dayCanChi}")
+                    lunar.specialLabel?.let { append(" ($it)") }
+                })
+            } else {
+                views.setTextViewText(R.id.widget_solar_date, solarText)
+                views.setTextViewText(R.id.widget_lunar_date, lunarText)
+            }
 
             if (nextEvent != null) {
                 views.setTextViewText(R.id.widget_next_event_badge, nextEvent.relativeDayLabel(today, zoneId))

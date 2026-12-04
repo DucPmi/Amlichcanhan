@@ -30,7 +30,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="T5, 03/12/2026"
+                android:text="T6, 04/12/2026"
                 android:textColor="#F8FAFC"
                 android:textSize="13sp"
                 android:textStyle="bold"
@@ -44,7 +44,7 @@
                 android:background="@drawable/widget_pill_bg"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="2dp"
-                android:text="ÂL 25/10 • Bính Ngọ"
+                android:text="ÂL 26/10 • Bính Ngọ"
                 android:textColor="#FDE68A"
                 android:textSize="10.5sp"
                 android:textStyle="bold" />

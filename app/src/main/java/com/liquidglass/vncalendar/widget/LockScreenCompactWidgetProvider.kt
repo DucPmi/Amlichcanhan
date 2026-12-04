@@ -70,8 +70,13 @@ class LockScreenCompactWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.compact_lunar_pill, palette.lunarAccentColor)
             views.setTextColor(R.id.compact_next_event, palette.secondaryColor)
 
-            views.setTextViewText(R.id.compact_solar_date, solarText)
-            views.setTextViewText(R.id.compact_lunar_pill, lunarBadge)
+            if (styleConfig.lunarOnly) {
+                views.setTextViewText(R.id.compact_solar_date, "ÂL: ${lunar.formattedDate}")
+                views.setTextViewText(R.id.compact_lunar_pill, lunar.specialLabel ?: lunar.yearCanChi)
+            } else {
+                views.setTextViewText(R.id.compact_solar_date, solarText)
+                views.setTextViewText(R.id.compact_lunar_pill, lunarBadge)
+            }
             views.setTextViewText(R.id.compact_next_event, secondLine)
 
             val pending = PendingIntent.getActivity(

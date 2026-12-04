@@ -3,6 +3,7 @@ package com.liquidglass.vncalendar.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.liquidglass.vncalendar.data.LunarCalendarSyncHelper
 import com.liquidglass.vncalendar.data.LunarDate
 import com.liquidglass.vncalendar.data.ScheduleEvent
 import com.liquidglass.vncalendar.data.ScheduleRepository
@@ -93,8 +94,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             WidgetBgPreset.SMOKED_MIST -> 52
             WidgetBgPreset.CLEAR_GLASS -> 20
         }
-        val next = _uiState.value.widgetStyle.copy(preset = preset, opacityPercent = defaultOpacity)
-        applyWidgetStyle(next)
+        applyWidgetStyle(_uiState.value.widgetStyle.copy(preset = preset, opacityPercent = defaultOpacity))
     }
 
     fun updateWidgetOpacity(opacityPercent: Int) {
@@ -112,6 +112,17 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun setLockScreenCardEnabled(enabled: Boolean) {
         applyWidgetStyle(_uiState.value.widgetStyle.copy(lockScreenCardEnabled = enabled))
+    }
+
+    fun toggleLunarOnly() {
+        val cur = _uiState.value.widgetStyle
+        applyWidgetStyle(cur.copy(lunarOnly = !cur.lunarOnly))
+    }
+
+    fun syncLunarToSystemCalendar(): Int {
+        val count = LunarCalendarSyncHelper.syncLunarDaysToSystemCalendar(getApplication(), daysCount = 60)
+        refreshEvents()
+        return count
     }
 
     private fun applyWidgetStyle(config: WidgetStyleConfig) {

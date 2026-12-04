@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NightsStay
@@ -63,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.liquidglass.vncalendar.data.LunarCalendarSyncHelper
 import com.liquidglass.vncalendar.data.ScheduleEvent
 import com.liquidglass.vncalendar.data.WidgetBgPreset
 import com.liquidglass.vncalendar.data.WidgetTextMode
@@ -91,6 +93,18 @@ fun LiquidGlassDashboardScreen(viewModel: DashboardViewModel) {
         viewModel.refreshEvents()
         if (granted) {
             Toast.makeText(context, "Đã đồng bộ lịch trên máy", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val writeCalendarLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val allGranted = results.values.all { it }
+        if (allGranted) {
+            val count = viewModel.syncLunarToSystemCalendar()
+            Toast.makeText(context, "Đã đưa $count ngày Âm lịch lên ô Sự kiện dưới đồng hồ!", Toast.LENGTH_LONG).show()
+        } else {
+            Toast.makeText(context, "Cần cấp quyền Lịch để ghi Âm lịch vào ô Sự kiện", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -165,6 +179,17 @@ fun LiquidGlassDashboardScreen(viewModel: DashboardViewModel) {
                         onSyncCalendar = { calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR) },
                         onOpenAddDialog = { showAddDialog = true },
                         onDeleteLocalEvent = { viewModel.deleteLocalEvent(it) },
+                        onToggleLunarOnly = { viewModel.toggleLunarOnly() },
+                        onSyncLunarToLockSlot = {
+                            if (LunarCalendarSyncHelper.hasReadWritePermission(context)) {
+                                val count = viewModel.syncLunarToSystemCalendar()
+                                Toast.makeText(context, "Đã đồng bộ $count ngày Âm lịch vào ô Sự kiện!", Toast.LENGTH_LONG).show()
+                            } else {
+                                writeCalendarLauncher.launch(
+                                    arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+                                )
+                            }
+                        },
                         onToggleLockCard = {
                             val nextEnabled = !state.widgetStyle.lockScreenCardEnabled
                             if (!nextEnabled) {
@@ -257,6 +282,8 @@ private fun CalendarHomeContent(
     onSyncCalendar: () -> Unit,
     onOpenAddDialog: () -> Unit,
     onDeleteLocalEvent: (String) -> Unit,
+    onToggleLunarOnly: () -> Unit,
+    onSyncLunarToLockSlot: () -> Unit,
     onToggleLockCard: () -> Unit
 ) {
     LiquidGlassCard(isDark = isDark, modifier = Modifier.fillMaxWidth()) {
@@ -287,12 +314,14 @@ private fun CalendarHomeContent(
                 }
             }
 
-            Text(
-                text = "${vietnameseWeekday(state.now.dayOfWeek)}, ${state.now.dayOfMonth} tháng ${state.now.monthValue}, ${state.now.year}",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = primaryText
-            )
+            if (!state.widgetStyle.lunarOnly) {
+                Text(
+                    text = "${vietnameseWeekday(state.now.dayOfWeek)}, ${state.now.dayOfMonth} tháng ${state.now.monthValue}, ${state.now.year}",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = primaryText
+                )
+            }
 
             HorizontalDivider(color = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f))
 
@@ -322,33 +351,85 @@ private fun CalendarHomeContent(
         }
     }
 
-    // Thẻ bật hiển thị ngoài Màn hình khóa (giải pháp cho ColorOS 17)
+    // Tùy chọn hiển thị & 2 ô dưới đồng hồ trên Màn hình khóa ColorOS 17
     LiquidGlassCard(isDark = isDark, cornerRadius = 24.dp, contentPadding = 16.dp, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Lock, contentDescription = null, tint = accentCyan, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Text("Hiện trên Màn hình khóa", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = primaryText)
-                    Text("Hiển thị Âm lịch & sự kiện dạng thẻ thông báo trên Lock Screen ColorOS 17", fontSize = 11.sp, color = secondaryText)
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.NightsStay, contentDescription = null, tint = accentAmber, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text("Chỉ hiện Âm lịch", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = primaryText)
+                        Text("Ẩn ngày Dương lịch ở cả app, widget và màn hình khóa", fontSize = 11.sp, color = secondaryText)
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                LiquidGlassPill(
+                    isDark = isDark,
+                    accentColor = if (state.widgetStyle.lunarOnly) accentAmber else null,
+                    onClick = onToggleLunarOnly
+                ) {
+                    Text(
+                        text = if (state.widgetStyle.lunarOnly) "ĐANG BẬT" else "TẮT",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = primaryText
+                    )
                 }
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            LiquidGlassPill(
-                isDark = isDark,
-                accentColor = if (state.widgetStyle.lockScreenCardEnabled) accentCyan else null,
-                onClick = onToggleLockCard
+
+            HorizontalDivider(color = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = if (state.widgetStyle.lockScreenCardEnabled) "ĐANG BẬT" else "BẬT",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = primaryText
-                )
+                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.EventAvailable, contentDescription = null, tint = accentAmber, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text("Đưa Âm lịch lên ô dưới đồng hồ", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = primaryText)
+                        Text("Ghi 60 ngày Âm lịch vào Lịch máy để hộp \"Không có sự kiện\" dưới đồng hồ tự hiện Âm lịch", fontSize = 11.sp, color = secondaryText)
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                LiquidGlassPill(isDark = isDark, accentColor = accentAmber, onClick = onSyncLunarToLockSlot) {
+                    Text("Đồng bộ", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = primaryText)
+                }
+            }
+
+            HorizontalDivider(color = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Lock, contentDescription = null, tint = accentCyan, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text("Thẻ thông báo Màn hình khóa", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = primaryText)
+                        Text("Hiện thẻ Âm lịch & lịch sắp tới cố định trên Lock Screen", fontSize = 11.sp, color = secondaryText)
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                LiquidGlassPill(
+                    isDark = isDark,
+                    accentColor = if (state.widgetStyle.lockScreenCardEnabled) accentCyan else null,
+                    onClick = onToggleLockCard
+                ) {
+                    Text(
+                        text = if (state.widgetStyle.lockScreenCardEnabled) "ĐANG BẬT" else "BẬT",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = primaryText
+                    )
+                }
             }
         }
     }
@@ -473,17 +554,27 @@ private fun WidgetStudioContent(
                             color = Color(previewPalette.primaryColor)
                         )
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = "${vietnameseWeekday(state.now.dayOfWeek)}, ${state.now.dayOfMonth}/${state.now.monthValue}",
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(previewPalette.primaryColor)
-                            )
+                            if (!style.lunarOnly) {
+                                Text(
+                                    text = "${vietnameseWeekday(state.now.dayOfWeek)}, ${state.now.dayOfMonth}/${state.now.monthValue}",
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(previewPalette.primaryColor)
+                                )
+                            }
                             Text(
                                 text = "ÂL: ${state.lunarDate.formattedDate}",
-                                fontSize = 11.5.sp,
+                                fontSize = if (style.lunarOnly) 13.5.sp else 11.5.sp,
+                                fontWeight = if (style.lunarOnly) FontWeight.Bold else FontWeight.Normal,
                                 color = Color(previewPalette.lunarAccentColor)
                             )
+                            if (style.lunarOnly) {
+                                Text(
+                                    text = "Năm ${state.lunarDate.yearCanChi}",
+                                    fontSize = 11.sp,
+                                    color = Color(previewPalette.secondaryColor)
+                                )
+                            }
                         }
                     }
                 }

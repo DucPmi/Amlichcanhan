@@ -19,11 +19,6 @@ import com.liquidglass.vncalendar.data.WidgetStyleRepository
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/**
- * Thẻ thông báo cố định trên Màn hình khóa (VISIBILITY_PUBLIC):
- * Hiển thị Dương lịch + Âm lịch Việt Nam + Lịch sắp tới trực tiếp ngoài Lock Screen ColorOS 17
- * mà không bị launcher chặn như widget bên thứ ba.
- */
 object LockScreenLiveCard {
 
     private const val CHANNEL_ID = "lich_kinh_lock_screen_card"
@@ -58,8 +53,10 @@ object LockScreenLiveCard {
         val nextEvent = ScheduleRepository(context).loadUpcomingEvents().firstOrNull()
 
         val title = buildString {
-            append("${LiquidGlassWidgetProvider.weekdayShort(now.dayOfWeek)}, %02d/%02d".format(today.dayOfMonth, today.monthValue))
-            append(" • ÂL ${lunar.compactDate} (${lunar.yearCanChi})")
+            if (!style.lunarOnly) {
+                append("${LiquidGlassWidgetProvider.weekdayShort(now.dayOfWeek)}, %02d/%02d • ".format(today.dayOfMonth, today.monthValue))
+            }
+            append("ÂL ${lunar.formattedDate} (${lunar.yearCanChi})")
             lunar.specialLabel?.let { append(" • $it") }
         }
 

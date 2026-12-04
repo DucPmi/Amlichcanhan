@@ -31,7 +31,8 @@ data class WidgetStyleConfig(
     val opacityPercent: Int = 58,
     val luminousEdge: Boolean = true,
     val textMode: WidgetTextMode = WidgetTextMode.AUTO,
-    val lockScreenCardEnabled: Boolean = false
+    val lockScreenCardEnabled: Boolean = false,
+    val lunarOnly: Boolean = false
 )
 
 class WidgetStyleRepository(context: Context) {
@@ -44,7 +45,8 @@ class WidgetStyleRepository(context: Context) {
             opacityPercent = prefs.getInt("opacityPercent", 58).coerceIn(0, 90),
             luminousEdge = prefs.getBoolean("luminousEdge", true),
             textMode = WidgetTextMode.fromId(prefs.getString("textMode", WidgetTextMode.AUTO.id)),
-            lockScreenCardEnabled = prefs.getBoolean("lockScreenCardEnabled", false)
+            lockScreenCardEnabled = prefs.getBoolean("lockScreenCardEnabled", false),
+            lunarOnly = prefs.getBoolean("lunarOnly", false)
         )
     }
 
@@ -55,6 +57,7 @@ class WidgetStyleRepository(context: Context) {
             .putBoolean("luminousEdge", config.luminousEdge)
             .putString("textMode", config.textMode.id)
             .putBoolean("lockScreenCardEnabled", config.lockScreenCardEnabled)
+            .putBoolean("lunarOnly", config.lunarOnly)
             .apply()
     }
 }
