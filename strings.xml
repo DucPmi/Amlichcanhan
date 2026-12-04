@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Lịch Kính</string>
+    <string name="widget_full_name">Lịch Kính • Đầy đủ (4x2)</string>
+    <string name="widget_full_desc">Widget lịch Dương/Âm Việt Nam &amp; sự kiện theo phong cách ColorOS 17 Living Flow.</string>
+    <string name="widget_compact_name">Lịch Kính • Gọn (4x1)</string>
+    <string name="widget_compact_desc">Widget ngang 4x1 cho màn hình chính và màn hình khóa.</string>
+    <string name="widget_slot2x1_name">Lịch Kính • Ô Nhỏ (2x1 Lock)</string>
+    <string name="widget_slot2x1_desc">Ô kính nhỏ 2x1 đặt vừa khít dưới đồng hồ màn hình khóa ColorOS 17.</string>
+</resources>
